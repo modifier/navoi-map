@@ -1,14 +1,13 @@
 // Modern building and site outlines © OpenStreetMap contributors (ODbL). Coordinates are [latitude, longitude].
 const historicalPlaces = [
   {
-    "name": "Дворец-сад Мирзачорбог",
-    "label": "Сад Мирзачорбог ≈",
+    "name": "Дворец Мирзачорбог",
     "side": "left",
-    "text": "Летняя резиденция эмира Абдулахад-хана, около 1900–1905 годов. Сад окружал двор. Зелёный пунктир обводит участок с деревьями и постройками, видимый на снимке 1970 года. Сад при эмире мог выходить за эти пределы.",
-    "source": "https://n.ziyouz.com/books/tarixiy/Ahtam%20Hotamov%2C%20Nurxon%20Bekniyozov.%20Karmana%20-%20qadimiy%20diyor.pdf#page=23",
-    "sourceName": "Хотамов и Бекниёзов о саде",
-    "additionalSource": ["Снимок CORONA, 1970", "https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1109-1024DA001/"],
-    "outlineStyle": { "color": "#9ce884", "fillColor": "#54a841", "fillOpacity": 0.12, "dashArray": "7 5" },
+    "text": "Летнюю резиденцию бухарского эмира Абдулахад-хана построили в 1900–1905 годах. В 1942–1943 годах дворец служил казармой для польских солдат, затем здесь разместилась контора шелководческого хозяйства.",
+    "sources": [
+      ["История резиденции", "https://kun.uz/news/2020/11/15/buxoro-amirining-karmanadagi-qarorgohi-polyak-askarlari-kazarmasi-pillachilik-idorasi-bugun-esa-xarobazor"],
+      ["Хотамов и Бекниёзов, с. 20–23", "https://n.ziyouz.com/books/tarixiy/Ahtam%20Hotamov%2C%20Nurxon%20Bekniyozov.%20Karmana%20-%20qadimiy%20diyor.pdf#page=20"]
+    ],
     "outline": [
       [40.151735, 65.370348],
       [40.152395, 65.370397],
@@ -23,26 +22,26 @@ const historicalPlaces = [
     ]
   },
   {
-    "name": "Чормгар Чорбог (дворец-сад)",
-    "label": "Чормгар Чорбог ≈",
+    "name": "Дворец Чормгар Чорбог",
     "side": "right",
     "point": [40.14941, 65.35665],
     "approximateArea": { "center": [40.14907, 65.35700], "radiusMeters": 90 },
-    "text": "За автовокзалом, у стадиона бывшего сельскохозяйственного колледжа. Пунктир повторяет круг на схеме Р. Абдурахимова и показывает район сада. По С. Имамову, с северо-востока сад ограничивала стена Койна-Арка, за которой проходил ров.",
-    "source": "https://scientifictrends.org/index.php/ijst/article/download/314/274/325#page=2",
-    "sourceName": "Схема Абдурахимова, рис. 1",
-    "additionalSource": ["Имамов о стене и рве", "https://uzbekscholar.com/index.php/uzs/article/view/584"]
+    "text": "Одна из резиденций бухарского эмира Абдулахад-хана. Во дворце были приёмная, тронный зал и двухэтажный гарем с резным айваном. Часть построек ещё стояла в 1977 году. Остатки дворца снесли в начале 1980-х.",
+    "sources": [
+      ["С. Имамов об архитектуре дворца", "https://uzbekscholar.com/index.php/uzs/article/download/584/560/581#page=2"],
+      ["М. К. Ахмедов о сносе дворца", "https://api.ziyonet.uz/uploads/books/335941/58985709271e9.pdf#page=49"]
+    ]
   },
   {
     "name": "Цитадель Карманы (Арк)",
-    "label": "Цитадель ≈",
     "side": "right",
+    "approximate": true,
     "point": [40.140312, 65.363912],
-    "text": "На рисунке 1.2-12 Арк обозначен малиновым в юго-восточной части исторической Карманы. Пунктир повторяет его контур на схеме. План совмещён по пяти перекрёсткам, поэтому положение стен приблизительное.",
-    "source": "https://lib.bimm.uz/items/download/4443#page=34",
-    "sourceName": "План исторической Карманы, рис. 1.2-12",
-    "additionalSource": ["Хотамов и Бекниёзов, с. 13–14", "https://n.ziyouz.com/books/tarixiy/Ahtam%20Hotamov%2C%20Nurxon%20Bekniyozov.%20Karmana%20-%20qadimiy%20diyor.pdf#page=13"],
-    "outlineStyle": { "color": "#fb88b4", "fillColor": "#ce246d", "fillOpacity": 0.22, "dashArray": "7 5" },
+    "text": "В укреплённой резиденции находились дворец, приёмная и канцелярия эмира. В 1956 году остатки Арка разобрали, а грунт использовали для строительства дорог. Участок разделили под жилые дома.",
+    "sources": [
+      ["Хотамов и Бекниёзов, с. 13–14", "https://n.ziyouz.com/books/tarixiy/Ahtam%20Hotamov%2C%20Nurxon%20Bekniyozov.%20Karmana%20-%20qadimiy%20diyor.pdf#page=13"],
+      ["План исторической Карманы, рис. 1.2-12", "https://lib.bimm.uz/items/download/4443#page=34"]
+    ],
     "outline": [
       [40.142126, 65.364612],
       [40.141820, 65.362864],
@@ -62,12 +61,9 @@ const historicalPlaces = [
   },
   {
     "name": "Комплекс Касым-шейха",
-    "label": "Касым-шейх",
     "side": "right",
-    "text": "Ансамбль вырос вокруг ханаки 1558 года. На территории находятся захоронения Касым-шейха и эмира Абдулахад-хана. Линия проходит по современной ограде комплекса.",
-    "source": "https://navoiyinfo.uz/places/1-qosim-shayx-majmuasi",
-    "sourceName": "Описание комплекса",
-    "osm": "https://www.openstreetmap.org/relation/2796010",
+    "text": "В 1558 году Абдуллахан II возвёл ханаку для Касым-шейха. Шейха похоронили во дворе к востоку от здания. В начале XX века ансамбль расширили, рядом появилось захоронение эмира Абдулахад-хана.",
+    "sources": [["История комплекса", "https://navoiyinfo.uz/places/1-qosim-shayx-majmuasi"]],
     "outline": [
       [40.133679, 65.368196],
       [40.133652, 65.368053],
@@ -86,12 +82,12 @@ const historicalPlaces = [
   },
   {
     "name": "Мавзолей Мир Саида Бахрома",
-    "label": "Мир Саид Бахром",
     "side": "left",
-    "text": "Кирпичный мавзолей X–XI веков в старой Кармане. Обведено здание на современной карте.",
-    "source": "https://en.wikipedia.org/wiki/Mir-Sayid_Bakhrom_Mausoleum",
-    "sourceName": "История мавзолея",
-    "osm": "https://www.openstreetmap.org/way/310470971",
+    "text": "Кирпичный мавзолей конца X — начала XI века. По В. А. Нильсену, Антонина Писарчик описала памятник после обследования в 1942 году. Обмеры и расчистка 1947 года подтвердили раннюю датировку.",
+    "sources": [
+      ["В. А. Нильсен. Мавзолей Мир-Сеид-Бахром в Кермине", "https://archive.nyu.edu/bitstream/2451/39925/1/isawdca_000151.pdf#page=51"],
+      ["Национальная энциклопедия Узбекистана", "https://staff.tiiame.uz/storage/users/435/books/mjrl8zgXJeP0lwySggXNbeQ1nb8e2hV6X8hCdH95.pdf#page=589"]
+    ],
     "outline": [
       [40.142823, 65.361163],
       [40.142883, 65.361165],
@@ -103,32 +99,17 @@ const historicalPlaces = [
   },
   {
     "name": "Мавзолей Ходжи Хисрава",
-    "label": "Ходжа Хисрав",
     "side": "left",
-    "text": "Мавзолей шейха Ходжи Хисрава в южной части Карманы. Обведено здание мавзолея.",
-    "source": "https://uzbekistan.travel/uz/o/navoiy-viloyati/",
-    "sourceName": "Uzbekistan Travel",
-    "osm": "https://www.openstreetmap.org/way/301885596",
+    "text": "Усыпальница Ходжи Хисрава, суфийского шейха, который жил в Кармане в XIV веке. Его связывают с традицией Бахауддина Накшбанда.",
+    "sources": [
+      ["Усыпальница Ходжи Хисрава", "https://uzbekistan.travel/uz/o/navoiy-viloyati/"],
+      ["Ходжа Хисрав и суфийская традиция", "https://api.ziyonet.uz/uploads/books/696768/54d996389f50f.pdf#page=54"]
+    ],
     "outline": [
       [40.127971, 65.36329],
       [40.127885, 65.363293],
       [40.127887, 65.363411],
       [40.127974, 65.363408]
-    ]
-  },
-  {
-    "name": "Польское военное кладбище",
-    "label": "Польское кладбище",
-    "side": "right",
-    "text": "Городское кладбище поляков, умерших в Кармане в 1942 году. Обведён мемориальный участок.",
-    "source": "https://cmentarzewuzbekistanie.org.pl/en/cemeteries/karmana-a-town-in-the-navoiy-region-i/",
-    "sourceName": "Реестр польских захоронений",
-    "osm": "https://www.openstreetmap.org/way/301885601",
-    "outline": [
-      [40.128727, 65.365801],
-      [40.128754, 65.365919],
-      [40.128664, 65.365954],
-      [40.128636, 65.365836]
     ]
   }
 ];

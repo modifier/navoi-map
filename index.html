@@ -39,9 +39,19 @@
     .places-toggle input { width: 16px; height: 16px; margin: 0; }
     :is(.layers, .visibility, .leaflet-control-zoom) :focus-visible { outline: 2px solid #357ebc; outline-offset: -2px; }
     .place-label { font: 600 12px/1.2 Inter, sans-serif; color: #452709; padding: 4px 6px; }
+    .place-label.is-expanded { visibility: hidden; }
     #map.overview .place-label { display: none; }
-    .leaflet-popup-content p { margin: 6px 0; }
-    .leaflet-popup-content a { color: #285a48; }
+    .place-card .leaflet-popup-content-wrapper { border-radius: 8px; transform-origin: bottom center; }
+    .place-card .leaflet-popup-content { margin: 12px 24px 12px 14px; }
+    .place-card strong { color: #452709; }
+    .place-card p { margin: 6px 0 9px; }
+    .place-card ul { margin: 0; padding-left: 17px; }
+    .place-card li + li { margin-top: 3px; }
+    .place-card a { color: #285a48; }
+    @media (prefers-reduced-motion: no-preference) {
+      .place-card .leaflet-popup-content-wrapper { animation: place-grow 160ms ease-out; }
+      @keyframes place-grow { from { transform: scale(0.65); opacity: 0; } }
+    }
     .photo { position: absolute; max-width: none !important; user-select: none; pointer-events: none; }
     #status { position: absolute; z-index: 800; bottom: 64px; left: 10px; margin: 0; padding: 6px 10px;
       max-width: min(310px, 90vw); border-radius: 6px; background: #fffef9; color: #824623; font-size: 12px; }
@@ -82,14 +92,16 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="places.js"></script>
   <script>
-    const defaults = { center: [40.143733, 65.317724], opacity: 52, rotation: 0, scale: 100, base: 'satellite', placesVisible: true };
+    const defaults = { center: [40.143733, 65.317724], opacity: 52, rotation: 0, scale: 100, placesVisible: true };
     const storageKey = 'navoi-overlay-v2';
     let state = { ...defaults };
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && Array.isArray(saved.center) && saved.center.length === 2 && saved.center.every(Number.isFinite)
-          && ['opacity', 'rotation', 'scale'].every(key => Number.isFinite(saved[key]))
-          && ['satellite', 'streets'].includes(saved.base)) state = { ...saved, placesVisible: saved.placesVisible !== false };
+          && ['opacity', 'rotation', 'scale'].every(key => Number.isFinite(saved[key]))) {
+        const { center, opacity, rotation, scale, placesVisible } = saved;
+        state = { center, opacity, rotation, scale, placesVisible: placesVisible !== false };
+      }
     } catch {}
     function save() { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {} }
 
@@ -135,11 +147,10 @@
         if (key !== name) layer.remove();
       }
       status.textContent = '';
-      state.base = name;
       layers[name].addTo(map);
     }
     for (const [key, layer] of Object.entries(layers)) {
-      document.getElementById(key).onclick = () => { selectBase(key); save(); };
+      document.getElementById(key).onclick = () => selectBase(key);
       layer.on('tileerror', () => {
         if (map.hasLayer(layer)) status.textContent = 'Подложка не загрузилась. Проверьте интернет или переключите подложку.';
       });
@@ -176,21 +187,24 @@
     const placesToggle = document.getElementById('places');
     const placesLayer = L.layerGroup();
     for (const place of historicalPlaces) {
-      const style = { color: '#ffe09a', weight: 3, fillColor: '#bb5700', fillOpacity: 0.23 };
+      const approximate = place.approximate || Boolean(place.approximateArea);
+      const style = approximate
+        ? { color: '#ffe09a', fillColor: '#bb8700', dashArray: '6 5' }
+        : { color: '#9ce884', fillColor: '#398635' };
+      const outlineStyle = { ...style, weight: 3, fillOpacity: 0.16 };
       let outline;
-      if (place.outline) outline = L.polygon(place.outline, { ...style, ...place.outlineStyle }).addTo(placesLayer);
+      if (place.outline) outline = L.polygon(place.outline, outlineStyle).addTo(placesLayer);
       if (place.approximateArea) {
         const { center, radiusMeters } = place.approximateArea;
-        outline = L.circle(center, { ...style, radius: radiusMeters, dashArray: '6 5', fillOpacity: 0.07 }).addTo(placesLayer);
+        outline = L.circle(center, { ...outlineStyle, radius: radiusMeters, fillOpacity: 0.07 }).addTo(placesLayer);
       }
       const anchor = place.point ? L.latLng(place.point) : outline.getBounds().getCenter();
       const dot = L.circleMarker(anchor, {
-        radius: outline ? 4 : 9, color: '#fff3c9', weight: 2, fillColor: '#904309',
-        fillOpacity: outline ? 1 : 0.3, dashArray: outline ? null : '3 3'
+        ...style, radius: outline ? 4 : 9, weight: 2, fillOpacity: outline ? 1 : 0.3
       }).addTo(placesLayer);
-      dot.bindTooltip(place.label, { permanent: true, interactive: true, direction: place.side, offset: [0, 0],
+      dot.bindTooltip(place.name, { permanent: true, interactive: true, direction: place.side, offset: [0, 0],
         className: 'place-label', opacity: 0.95 });
-      const show = () => focusPlace(place, anchor, outline);
+      const show = () => openPlace(place, dot);
       dot.on('click', show);
       dot.on('add', () => {
         const element = dot.getElement();
@@ -208,29 +222,32 @@
       if (outline) outline.on('click', show);
     }
 
-    function focusPlace(place, anchor, outline) {
+    function openPlace(place, dot) {
       map.closePopup();
-      const paddingTopLeft = [15, 18];
-      const paddingBottomRight = [58, 70];
-      map.fitBounds(outline ? outline.getBounds().pad(0.35) : anchor.toBounds(350),
-        { paddingTopLeft, paddingBottomRight, maxZoom: outline ? 18 : 16.5, animate: false });
+      const label = dot.getTooltip().getElement();
       const info = document.createElement('section');
       const title = document.createElement('strong');
       title.textContent = place.name;
       const text = document.createElement('p');
       text.textContent = place.text;
-      info.append(title, text);
-      const links = [[place.sourceName, place.source], ['Контур в OpenStreetMap', place.osm]];
-      if (place.additionalSource) links.push(place.additionalSource);
-      for (const [label, url] of links) {
-        if (!url) continue;
-        if (info.lastChild !== text) info.append(' · ');
+      const sources = document.createElement('ul');
+      sources.setAttribute('aria-label', 'Источники');
+      for (const [name, url] of place.sources) {
+        const item = document.createElement('li');
         const link = document.createElement('a');
-        link.href = url; link.textContent = label; link.target = '_blank'; link.rel = 'noopener';
-        info.append(link);
+        link.href = url; link.textContent = name; link.target = '_blank'; link.rel = 'noopener';
+        item.append(link);
+        sources.append(item);
       }
-      L.popup({ maxWidth: 245, offset: [0, -8], autoPanPaddingTopLeft: paddingTopLeft,
-        autoPanPaddingBottomRight: paddingBottomRight }).setLatLng(anchor).setContent(info).openOn(map);
+      info.append(title, text, sources);
+      const popup = L.popup({
+        className: 'place-card', maxWidth: Math.min(260, map.getSize().x - 90),
+        maxHeight: map.getSize().y - 112, offset: [0, -6],
+        autoPanPaddingTopLeft: [12, 12], autoPanPaddingBottomRight: [52, 78]
+      }).setLatLng(dot.getLatLng()).setContent(info);
+      label?.classList.add('is-expanded');
+      popup.once('remove', () => label?.classList.remove('is-expanded'));
+      popup.openOn(map);
     }
     placesToggle.checked = state.placesVisible;
     if (placesToggle.checked) placesLayer.addTo(map);
@@ -240,7 +257,7 @@
       else { map.closePopup(); placesLayer.remove(); }
       save();
     };
-    selectBase(state.base);
+    selectBase('satellite');
     marker.addTo(map);
     map.on('zoom', draw);
     draw();
