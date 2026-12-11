@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кармана · Спутниковая карта 1970 года</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { font: 15px/1.4 Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #203831; accent-color: #27624d; }
+    body { margin: 0; }
+    #map { height: 100vh; height: 100dvh; background: #d5dacf; }
+    .leaflet-container { font-family: inherit; }
+    .leaflet-control-zoom, .layers, .visibility {
+      background: #fff; border-radius: 9px; box-shadow: 0 2px 8px #18281f38;
+    }
+    .leaflet-container .leaflet-control-zoom { border: 0; overflow: hidden; }
+    .leaflet-control-zoom a, .leaflet-touch .leaflet-control-zoom a, #reset {
+      display: grid; place-items: center; width: 38px; height: 38px;
+      color: #263a30; background: white; line-height: 1; border-radius: 0;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    #reset { border: 0; border-top: 1px solid #ddd; }
+    #reset:hover, .leaflet-control-zoom a:hover { background: #f0f4f0; }
+    .target { display: grid; place-items: center; width: 17px; height: 17px;
+      border: 2px solid currentColor; border-radius: 50%; }
+    .target::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .visibility { width: 38px; padding: 9px 0 6px; display: grid; justify-items: center; gap: 5px; }
+    .opacity-icon { width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 50%;
+      background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+    #opacity { writing-mode: vertical-lr; direction: rtl; width: 30px; height: 106px; margin: 0; cursor: pointer; }
+    .visibility output { font-size: 11px; font-variant-numeric: tabular-nums; }
+    .layers { display: flex; align-items: center; gap: 9px; padding: 5px 10px 5px 5px; font-size: 13px; }
+    .switch { display: flex; gap: 2px; }
+    .switch button { border: 0; padding: 8px 10px; border-radius: 6px; background: transparent; }
+    .switch button[aria-pressed="true"] { background: #285a48; color: white; }
+    .places-toggle { display: flex; align-items: center; gap: 6px; min-height: 32px;
+      padding-left: 10px; border-left: 1px solid #dce2dc; cursor: pointer; }
+    .places-toggle input { width: 16px; height: 16px; margin: 0; }
+    :is(.layers, .visibility, .leaflet-control-zoom) :focus-visible { outline: 2px solid #357ebc; outline-offset: -2px; }
+    .place-label { font: 600 12px/1.2 Inter, sans-serif; color: #452709; padding: 4px 6px; }
+    #map.overview .place-label { display: none; }
+    .leaflet-popup-content p { margin: 6px 0; }
+    .leaflet-popup-content a { color: #285a48; }
+    .photo { position: absolute; max-width: none !important; user-select: none; pointer-events: none; }
+    #status { position: absolute; z-index: 800; bottom: 64px; left: 10px; margin: 0; padding: 6px 10px;
+      max-width: min(310px, 90vw); border-radius: 6px; background: #fffef9; color: #824623; font-size: 12px; }
+    #status:empty { display: none; }
+    @media (max-width: 900px) {
+      .leaflet-bottom.leaflet-left { bottom: 26px; }
+      #status { bottom: 86px; }
+      .leaflet-control-attribution { text-align: right; }
+    }
+    @media (max-width: 420px) {
+      .layers { gap: 6px; padding-right: 8px; font-size: 12px; }
+      .switch button { padding: 8px; }
+      .places-toggle { padding-left: 7px; }
+    }
+    @media (max-height: 420px) {
+      #opacity { height: 68px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="map" aria-label="Карта Навои и Карманы"></main>
+  <button type="button" id="reset" title="Центрировать на Кармане" aria-label="Центрировать на Кармане">
+    <span class="target" aria-hidden="true"></span>
+  </button>
+  <div class="visibility" title="Видимость снимка CORONA">
+    <label for="opacity" class="opacity-icon" aria-label="Видимость снимка CORONA"></label>
+    <input id="opacity" type="range" min="0" max="100" step="1" aria-label="Видимость снимка CORONA" aria-orientation="vertical">
+    <output for="opacity" aria-hidden="true"></output>
+  </div>
+  <div class="layers">
+    <div class="switch" role="group" aria-label="Современная подложка">
+      <button type="button" id="satellite" aria-pressed="true">Спутник</button>
+      <button type="button" id="streets" aria-pressed="false">Схема</button>
+    </div>
+    <label class="places-toggle"><input id="places" type="checkbox" checked>Исторические места</label>
+  </div>
+  <p id="status" role="status"></p>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="places.js"></script>
+  <script>
+    const defaults = { center: [40.143733, 65.317724], opacity: 52, rotation: 0, scale: 100, base: 'satellite', placesVisible: true };
+    const storageKey = 'navoi-overlay-v2';
+    let state = { ...defaults };
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved && Array.isArray(saved.center) && saved.center.length === 2 && saved.center.every(Number.isFinite)
+          && ['opacity', 'rotation', 'scale'].every(key => Number.isFinite(saved[key]))
+          && ['satellite', 'streets'].includes(saved.base)) state = { ...saved, placesVisible: saved.placesVisible !== false };
+    } catch {}
+    function save() { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {} }
+
+    const map = L.map('map', { zoomControl: false, zoomAnimation: false, zoomSnap: 0.25, maxZoom: 19 });
+    map.createPane('archive').style.zIndex = 350;
+    map.attributionControl.addAttribution('Современные контуры © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+    map.attributionControl.addAttribution('<a href="https://earthexplorer.usgs.gov/scene/metadata/full/5e839febdccb64b3/DS1109-1024DA001/" target="_blank" rel="noopener">CORONA · 6 марта 1970</a>');
+    map.attributionControl.setPrefix(false);
+
+    function addControl(element, position) {
+      const control = L.control({ position });
+      control.onAdd = () => element;
+      L.DomEvent.disableClickPropagation(element);
+      L.DomEvent.disableScrollPropagation(element);
+      L.DomEvent.on(element, 'keydown', L.DomEvent.stopPropagation);
+      control.addTo(map);
+    }
+    const zoom = L.control.zoom({ position: 'topright', zoomInTitle: 'Приблизить', zoomOutTitle: 'Отдалить' }).addTo(map);
+    const reset = document.getElementById('reset');
+    zoom.getContainer().append(reset);
+    addControl(document.querySelector('.visibility'), 'topright');
+    addControl(document.querySelector('.layers'), 'bottomleft');
+
+    const karmanaCenter = [40.1410626, 65.3608473];
+    const cityBounds = L.latLngBounds([40.126, 65.348], [40.156, 65.374]);
+    function centerOnKarmana() {
+      map.closePopup();
+      const zoom = map.getBoundsZoom(cityBounds, false, [28, 60]);
+      map.setView(karmanaCenter, Math.min(zoom, 15.5), { animate: false });
+    }
+    centerOnKarmana();
+    reset.onclick = centerOnKarmana;
+    const layers = {
+      satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Снимки © <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri и партнёры</a>', maxZoom: 19 }),
+      streets: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 })
+    };
+    const status = document.querySelector('#status');
+    function selectBase(name) {
+      for (const [key, layer] of Object.entries(layers)) {
+        document.getElementById(key).setAttribute('aria-pressed', key === name);
+        if (key !== name) layer.remove();
+      }
+      status.textContent = '';
+      state.base = name;
+      layers[name].addTo(map);
+    }
+    for (const [key, layer] of Object.entries(layers)) {
+      document.getElementById(key).onclick = () => { selectBase(key); save(); };
+      layer.on('tileerror', () => {
+        if (map.hasLayer(layer)) status.textContent = 'Подложка не загрузилась. Проверьте интернет или переключите подложку.';
+      });
+      layer.on('tileload', () => { if (map.hasLayer(layer)) status.textContent = ''; });
+    }
+
+    // Affine fit to Esri World Imagery in Web Mercator. Each column is
+    // the map displacement of one image pixel along the corresponding axis.
+    const widthDegrees = 0.143730445;
+    const calibration = new DOMMatrix([0.982275, 0.003291, -0.001314, 1.018622, 0, 0]);
+    function photoTransform() {
+      return new DOMMatrix().rotate(state.rotation).multiply(calibration);
+    }
+    const photo = document.createElement('img');
+    photo.className = 'photo';
+    photo.alt = 'Архивный спутниковый снимок Навои и Карманы';
+    photo.draggable = false;
+    photo.src = 'DS1109-1024DA001_b.png';
+    const marker = L.marker(state.center, {
+      icon: L.divIcon({ html: photo, className: '', iconSize: [0, 0], iconAnchor: [0, 0] }),
+      pane: 'archive', interactive: false, keyboard: false, autoPanOnFocus: false
+    });
+    function draw() {
+      photo.style.width = (map.options.crs.scale(map.getZoom()) * widthDegrees / 360 * state.scale / 100) + 'px';
+      photo.style.transform = 'translate(-50%, -50%) ' + photoTransform();
+      photo.style.opacity = state.opacity / 100;
+      opacity.value = state.opacity;
+      opacity.setAttribute('aria-valuetext', state.opacity + '%');
+      document.querySelector('output[for="opacity"]').value = state.opacity + '%';
+      map.getContainer().classList.toggle('overview', map.getZoom() < 14);
+    }
+
+    const opacity = document.getElementById('opacity');
+    const placesToggle = document.getElementById('places');
+    const placesLayer = L.layerGroup();
+    for (const place of historicalPlaces) {
+      const style = { color: '#ffe09a', weight: 3, fillColor: '#bb5700', fillOpacity: 0.23 };
+      let outline;
+      if (place.outline) outline = L.polygon(place.outline, { ...style, ...place.outlineStyle }).addTo(placesLayer);
+      if (place.approximateArea) {
+        const { center, radiusMeters } = place.approximateArea;
+        outline = L.circle(center, { ...style, radius: radiusMeters, dashArray: '6 5', fillOpacity: 0.07 }).addTo(placesLayer);
+      }
+      const anchor = place.point ? L.latLng(place.point) : outline.getBounds().getCenter();
+      const dot = L.circleMarker(anchor, {
+        radius: outline ? 4 : 9, color: '#fff3c9', weight: 2, fillColor: '#904309',
+        fillOpacity: outline ? 1 : 0.3, dashArray: outline ? null : '3 3'
+      }).addTo(placesLayer);
+      dot.bindTooltip(place.label, { permanent: true, interactive: true, direction: place.side, offset: [0, 0],
+        className: 'place-label', opacity: 0.95 });
+      const show = () => focusPlace(place, anchor, outline);
+      dot.on('click', show);
+      dot.on('add', () => {
+        const element = dot.getElement();
+        element.setAttribute('tabindex', '0');
+        element.setAttribute('role', 'button');
+        element.setAttribute('aria-label', place.name);
+        element.onkeydown = event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.stopPropagation();
+            show();
+          }
+        };
+      });
+      if (outline) outline.on('click', show);
+    }
+
+    function focusPlace(place, anchor, outline) {
+      map.closePopup();
+      const paddingTopLeft = [15, 18];
+      const paddingBottomRight = [58, 70];
+      map.fitBounds(outline ? outline.getBounds().pad(0.35) : anchor.toBounds(350),
+        { paddingTopLeft, paddingBottomRight, maxZoom: outline ? 18 : 16.5, animate: false });
+      const info = document.createElement('section');
+      const title = document.createElement('strong');
+      title.textContent = place.name;
+      const text = document.createElement('p');
+      text.textContent = place.text;
+      info.append(title, text);
+      const links = [[place.sourceName, place.source], ['Контур в OpenStreetMap', place.osm]];
+      if (place.additionalSource) links.push(place.additionalSource);
+      for (const [label, url] of links) {
+        if (!url) continue;
+        if (info.lastChild !== text) info.append(' · ');
+        const link = document.createElement('a');
+        link.href = url; link.textContent = label; link.target = '_blank'; link.rel = 'noopener';
+        info.append(link);
+      }
+      L.popup({ maxWidth: 245, offset: [0, -8], autoPanPaddingTopLeft: paddingTopLeft,
+        autoPanPaddingBottomRight: paddingBottomRight }).setLatLng(anchor).setContent(info).openOn(map);
+    }
+    placesToggle.checked = state.placesVisible;
+    if (placesToggle.checked) placesLayer.addTo(map);
+    placesToggle.onchange = () => {
+      state.placesVisible = placesToggle.checked;
+      if (placesToggle.checked) placesLayer.addTo(map);
+      else { map.closePopup(); placesLayer.remove(); }
+      save();
+    };
+    selectBase(state.base);
+    marker.addTo(map);
+    map.on('zoom', draw);
+    draw();
+    opacity.oninput = () => { state.opacity = opacity.valueAsNumber; draw(); };
+    opacity.onchange = save;
+  </script>
+</body>
+</html>
